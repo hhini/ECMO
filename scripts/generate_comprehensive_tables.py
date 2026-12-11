@@ -333,11 +333,13 @@ def load_and_extract_all_features():
         for k, col in d2_cols:
             res[k] = df[col].apply(parse_num)
             
-        # 8. Day 7 Laboratory Indicators
+        # 8. Day 7 Laboratory Indicators (all 20 indicators matching Day 0 and Day 2)
         d7_cols = [
-            ('ALT_D7', '谷丙.2'), ('AST_D7', '谷草.2'), ('DD_D7', '上机第七天DD'),
-            ('FIB_D7', 'FIB.2'), ('PLT_D7', 'PLT.2'), ('WBC_D7', 'WBC.2'),
-            ('Creatinine_D7', '肌酐.2'), ('APTT_D7', 'APTT.2')
+            ('DD_D7', '上机第七天DD'), ('FIB_D7', 'FIB.2'), ('TT_D7', 'TT.2'), ('APTT_D7', 'APTT.2'),
+            ('PT_D7', 'PT.2'), ('INR_D7', 'INR.2'), ('AT3_D7', 'AT3.2'), ('PLT_D7', 'PLT.2'),
+            ('WBC_D7', 'WBC.2'), ('RBC_D7', 'RBC.2'), ('Hb_D7', 'Hb.2'), ('PCT_D7', 'PCT.2'),
+            ('CRP_D7', 'CRP.2'), ('ALT_D7', '谷丙.2'), ('AST_D7', '谷草.2'), ('Albumin_D7', '白蛋白.2'),
+            ('Creatinine_D7', '肌酐.2'), ('pH_D7', 'pH.2'), ('PaO2_D7', '氧分压.2'), ('PaCO2_D7', '二氧化碳分压.2')
         ]
         for k, col in d7_cols:
             res[k] = df[col].apply(parse_num)
@@ -506,21 +508,32 @@ EXTENDED_SPECIFICATIONS = [
     ("置管第 2 天动态实验室指标", "Day 2 动脉血氧分压 (Day 2 PaO2, mmHg)", "PaO2_D2", "continuous", 1),
     ("置管第 2 天动态实验室指标", "Day 2 动脉血二氧化碳分压 (Day 2 PaCO2, mmHg)", "PaCO2_D2", "continuous", 1),
 
-    # 8. Day 7 Mid-Late Laboratory Biomarkers
-    ("置管第 7 天关键实验室指标", "Day 7 谷丙转氨酶 (Day 7 ALT, U/L) ★", "ALT_D7", "continuous", 1),
-    ("置管第 7 天关键实验室指标", "Day 7 谷草转氨酶 (Day 7 AST, U/L)", "AST_D7", "continuous", 1),
-    ("置管第 7 天关键实验室指标", "Day 7 D-二聚体 (Day 7 D-dimer, mg/L)", "DD_D7", "continuous", 2),
-    ("置管第 7 天关键实验室指标", "Day 7 纤维蛋白原 (Day 7 FIB, g/L)", "FIB_D7", "continuous", 2),
-    ("置管第 7 天关键实验室指标", "Day 7 血小板计数 (Day 7 PLT, ×10^9/L)", "PLT_D7", "continuous", 1),
-    ("置管第 7 天关键实验室指标", "Day 7 白细胞计数 (Day 7 WBC, ×10^9/L)", "WBC_D7", "continuous", 1),
-    ("置管第 7 天关键实验室指标", "Day 7 血清肌酐 (Day 7 Creatinine, μmol/L)", "Creatinine_D7", "continuous", 1),
-    ("置管第 7 天关键实验室指标", "Day 7 活化部分凝血活酶时间 (Day 7 APTT, s)", "APTT_D7", "continuous", 1),
+    # 8. Day 7 Mid-Late Laboratory Biomarkers (Complete 20 indicators matching Day 2)
+    ("置管第 7 天动态实验室指标", "Day 7 D-二聚体 (Day 7 D-dimer, mg/L)", "DD_D7", "continuous", 2),
+    ("置管第 7 天动态实验室指标", "Day 7 纤维蛋白原 (Day 7 FIB, g/L)", "FIB_D7", "continuous", 2),
+    ("置管第 7 天动态实验室指标", "Day 7 凝血酶时间 (Day 7 TT, s)", "TT_D7", "continuous", 1),
+    ("置管第 7 天动态实验室指标", "Day 7 活化部分凝血活酶时间 (Day 7 APTT, s)", "APTT_D7", "continuous", 1),
+    ("置管第 7 天动态实验室指标", "Day 7 凝血酶原时间 (Day 7 PT, s)", "PT_D7", "continuous", 1),
+    ("置管第 7 天动态实验室指标", "Day 7 国际标准化比值 (Day 7 INR)", "INR_D7", "continuous", 2),
+    ("置管第 7 天动态实验室指标", "Day 7 抗凝血酶III活性 (Day 7 AT3, %)", "AT3_D7", "continuous", 1),
+    ("置管第 7 天动态实验室指标", "Day 7 血小板计数 (Day 7 PLT, ×10^9/L)", "PLT_D7", "continuous", 1),
+    ("置管第 7 天动态实验室指标", "Day 7 白细胞计数 (Day 7 WBC, ×10^9/L)", "WBC_D7", "continuous", 1),
+    ("置管第 7 天动态实验室指标", "Day 7 红细胞计数 (Day 7 RBC, ×10^12/L)", "RBC_D7", "continuous", 2),
+    ("置管第 7 天动态实验室指标", "Day 7 血红蛋白浓度 (Day 7 Hb, g/L)", "Hb_D7", "continuous", 1),
+    ("置管第 7 天动态实验室指标", "Day 7 降钙素原 (Day 7 PCT, ng/mL)", "PCT_D7", "continuous", 2),
+    ("置管第 7 天动态实验室指标", "Day 7 C反应蛋白 (Day 7 CRP, mg/L)", "CRP_D7", "continuous", 1),
+    ("置管第 7 天动态实验室指标", "Day 7 谷丙转氨酶 (Day 7 ALT, U/L)", "ALT_D7", "continuous", 1),
+    ("置管第 7 天动态实验室指标", "Day 7 谷草转氨酶 (Day 7 AST, U/L)", "AST_D7", "continuous", 1),
+    ("置管第 7 天动态实验室指标", "Day 7 血清白蛋白 (Day 7 Albumin, g/L)", "Albumin_D7", "continuous", 1),
+    ("置管第 7 天动态实验室指标", "Day 7 血清肌酐 (Day 7 Creatinine, μmol/L)", "Creatinine_D7", "continuous", 1),
+    ("置管第 7 天动态实验室指标", "Day 7 动脉血pH值 (Day 7 pH)", "pH_D7", "continuous", 2),
+    ("置管第 7 天动态实验室指标", "Day 7 动脉血氧分压 (Day 7 PaO2, mmHg)", "PaO2_D7", "continuous", 1),
+    ("置管第 7 天动态实验室指标", "Day 7 动脉血二氧化碳分压 (Day 7 PaCO2, mmHg)", "PaCO2_D7", "continuous", 1),
 
-    # 9. Late Peak & Weaning Laboratory Biomarkers
-    ("后期峰值与撤机转归指标", "后期峰值 D-二聚体 (DD_Late, mg/L) ★", "DD_Late", "continuous", 2),
-    ("后期峰值与撤机转归指标", "撤机当天 D-二聚体 (Weaning D-dimer, mg/L)", "DD_Wean", "continuous", 2),
-    ("后期峰值与撤机转归指标", "撤机当天纤维蛋白原 (Weaning FIB, g/L)", "FIB_Wean", "continuous", 2),
-    ("后期峰值与撤机转归指标", "撤机当天血小板计数 (Weaning PLT, ×10^9/L)", "PLT_Wean", "continuous", 1),
+    # 9. Weaning Laboratory Biomarkers (Day-15 excluded due to >50% structural missingness)
+    ("撤机转归指标", "撤机当天 D-二聚体 (Weaning D-dimer, mg/L)", "DD_Wean", "continuous", 2),
+    ("撤机转归指标", "撤机当天纤维蛋白原 (Weaning FIB, g/L)", "FIB_Wean", "continuous", 2),
+    ("撤机转归指标", "撤机当天血小板计数 (Weaning PLT, ×10^9/L)", "PLT_Wean", "continuous", 1),
 
     # 10. Engineered Longitudinal Dynamic Biomarkers
     ("动态衍生动力学特征", "48小时纤维蛋白原动态绝对差值 (ΔFIB, g/L) ★", "Delta_FIB", "continuous", 2),
@@ -631,14 +644,26 @@ CLINICAL_PATHOPHYSIOLOGY_NOTES = {
     "pH_D2": "参考值 7.35 - 7.45；酸碱失衡纠正程度决定机体生理酶学微环境稳定",
     "PaO2_D2": "参考值 80 - 100 mmHg；膜肺氧合效能评估",
     "PaCO2_D2": "参考值 35 - 45 mmHg；气道清除二氧化碳及膜肺通气平衡",
-    "ALT_D7": "参考值 9 - 50 U/L；置管第7天肝窦灌注淤血与肝脏对活化凝血因子清除代谢的代偿平衡指标",
-    "AST_D7": "参考值 15 - 40 U/L；反映ECMO运转一周时多器官缺血再灌注损伤恢复情况",
     "DD_D7": "参考值 < 0.50 mg/L；置管第7天体外人工材料表面微血栓负荷的持续稳态水平",
     "FIB_D7": "参考值 2.0 - 4.0 g/L；一周后机体由急性期高纤维蛋白原向消耗恢复阶段的转化指标",
+    "TT_D7": "参考值 14 - 21 s；置管第7天持续抗凝条件下凝血酶时间稳态水平",
+    "APTT_D7": "参考值 25 - 40 s (ECMO靶标 50 - 70 s)；长程ECMO抗凝稳定性与出血-血栓天平平衡状态",
+    "PT_D7": "参考值 11 - 15 s；置管第7天肝脏合成外源性凝血因子的功能恢复状态",
+    "INR_D7": "参考值 0.85 - 1.15；置管第7天外源性凝血功能标准化评估",
+    "AT3_D7": "参考值 80% - 120%；置管第7天内源性抗凝血酶III代偿与消耗平衡水平",
     "PLT_D7": "参考值 100 - 300 ×10^9/L；评估血小板经早期消耗后骨髓代偿释放与持续破坏的动态平衡",
     "WBC_D7": "参考值 3.5 - 9.5 ×10^9/L；评估ECMO运行一周后院内感染或免疫血栓的持续演化",
+    "RBC_D7": "参考值 3.5 - 5.5 ×10^12/L；置管第7天红细胞压积与输血支持后稳态水平",
+    "Hb_D7": "参考值 110 - 160 g/L；置管第7天血红蛋白浓度与组织氧供储备",
+    "PCT_D7": "参考值 < 0.05 ng/mL；置管第7天继发感染或脓毒症控制评估",
+    "CRP_D7": "参考值 0 - 8 mg/L；置管第7天全身炎症反应消退或持续状态",
+    "ALT_D7": "参考值 9 - 50 U/L；置管第7天肝窦灌注淤血与肝脏对活化凝血因子清除代谢的代偿平衡指标",
+    "AST_D7": "参考值 15 - 40 U/L；反映ECMO运转一周时多器官缺血再灌注损伤恢复情况",
+    "Albumin_D7": "参考值 35 - 55 g/L；置管第7天血浆胶体渗透压与营养蛋白维持状态",
     "Creatinine_D7": "参考值 44 - 133 μmol/L；一周肾功能转归与体内微血管内皮通透性稳定状态",
-    "APTT_D7": "参考值 25 - 40 s (ECMO靶标 50 - 70 s)；长程ECMO抗凝稳定性与出血-血栓天平平衡状态",
+    "pH_D7": "参考值 7.35 - 7.45；置管第7天酸碱稳态维持水平",
+    "PaO2_D7": "参考值 80 - 100 mmHg；置管第7天膜肺氧合与肺功能恢复水平",
+    "PaCO2_D7": "参考值 35 - 45 mmHg；置管第7天二氧化碳清除与通气平衡",
     "DD_Late": "参考值 < 0.50 mg/L；ECMO运行后期峰值水平，定量测定下肢深静脉微血栓沉积与继发性高纤溶暴发",
     "DD_Wean": "参考值 < 0.50 mg/L；撤机当天终末纤溶水平，决定拔管后是否发生反跳性静脉血栓脱落",
     "FIB_Wean": "参考值 2.0 - 4.0 g/L；撤机当天纤维蛋白原水平，反映凝血底物储备与拔管后止血-血栓平衡",
