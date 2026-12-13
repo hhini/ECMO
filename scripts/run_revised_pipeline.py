@@ -285,15 +285,27 @@ def main():
     # --------------------------------------------------------------------------
     # STEP 3: Missingness Audit & Train-Only Distance-Weighted KNN Imputation (k=5)
     # --------------------------------------------------------------------------
+    # Separately extract and impute the 12 supplementary Day-7 lab indicators on Train only,
+    # then append after the 63-feature KNN matrix so existing imputed values remain invariant.
+    extra_d7_map = {
+        "TT_D7": "TT.2", "PT_D7": "PT.2", "INR_D7": "INR.2", "AT3_D7": "AT3.2",
+        "RBC_D7": "RBC.2", "Hb_D7": "Hb.2", "PCT_D7": "PCT.2", "CRP_D7": "CRP.2",
+        "Albumin_D7": "白蛋白.2", "pH_D7": "pH.2", "PaO2_D7": "氧分压.2", "PaCO2_D7": "二氧化碳分压.2",
+    }
+    X_tr_d7x = pd.DataFrame({en: pd.to_numeric(df1.loc[X_tr.index, cn], errors="coerce") for en, cn in extra_d7_map.items()}, index=X_tr.index)
+    X_iv_d7x = pd.DataFrame({en: pd.to_numeric(df1.loc[X_iv.index, cn], errors="coerce") for en, cn in extra_d7_map.items()}, index=X_iv.index)
+    X_ext_d7x = pd.DataFrame({en: pd.to_numeric(df2.loc[X_ext.index, cn], errors="coerce") for en, cn in extra_d7_map.items()}, index=X_ext.index)
+
     miss_rows = []
     for k, (cnt, tot, pct) in d15_s1.items():
         miss_rows.append({"Feature": k, "Cohort": "Derivation (n=266)", "Missing_Count": cnt, "Missing_Pct": pct, "Action": "Excluded (>50% missing)"})
-    for col in X_tr.columns:
+    for col in list(X_tr.columns) + list(X_tr_d7x.columns):
+        src_df = X_tr if col in X_tr.columns else X_tr_d7x
         miss_rows.append({
             "Feature": col, "Cohort": "Train (n=186)",
-            "Missing_Count": int(X_tr[col].isna().sum()),
-            "Missing_Pct": float(X_tr[col].isna().mean() * 100.0),
-            "Action": "KNN Imputed (k=5, Train-fit)" if X_tr[col].isna().sum() > 0 else "Complete (0% missing)"
+            "Missing_Count": int(src_df[col].isna().sum()),
+            "Missing_Pct": float(src_df[col].isna().mean() * 100.0),
+            "Action": "KNN Imputed (k=5, Train-fit)" if src_df[col].isna().sum() > 0 else "Complete (0% missing)"
         })
     df_miss = pd.DataFrame(miss_rows)
     df_miss.to_csv(OUT_DIR / "01_missingness_audit.csv", index=False, encoding="utf-8-sig")
@@ -309,7 +321,17 @@ def main():
     X_tr_imp = pd.DataFrame(knn_scaler.inverse_transform(imputer.fit_transform(X_tr_scaled_raw)), columns=X_tr.columns, index=X_tr.index)
     X_iv_imp = pd.DataFrame(knn_scaler.inverse_transform(imputer.transform(X_iv_scaled_raw)), columns=X_iv.columns, index=X_iv.index)
     X_ext_imp = pd.DataFrame(knn_scaler.inverse_transform(imputer.transform(X_ext_scaled_raw)), columns=X_ext.columns, index=X_ext.index)
-    print(f"[Step 3] Excluded 4 Day-15 features (>50% missing). Distance-weighted KNN imputation (k=5) fit strictly on Train (n=186).")
+
+    d7x_scaler = StandardScaler()
+    d7x_imputer = KNNImputer(n_neighbors=5, weights="distance")
+    X_tr_d7x_imp = pd.DataFrame(d7x_scaler.inverse_transform(d7x_imputer.fit_transform(d7x_scaler.fit_transform(X_tr_d7x))), columns=X_tr_d7x.columns, index=X_tr.index)
+    X_iv_d7x_imp = pd.DataFrame(d7x_scaler.inverse_transform(d7x_imputer.transform(d7x_scaler.transform(X_iv_d7x))), columns=X_iv_d7x.columns, index=X_iv.index)
+    X_ext_d7x_imp = pd.DataFrame(d7x_scaler.inverse_transform(d7x_imputer.transform(d7x_scaler.transform(X_ext_d7x))), columns=X_ext_d7x.columns, index=X_ext.index)
+
+    X_tr_imp = pd.concat([X_tr_imp, X_tr_d7x_imp], axis=1)
+    X_iv_imp = pd.concat([X_iv_imp, X_iv_d7x_imp], axis=1)
+    X_ext_imp = pd.concat([X_ext_imp, X_ext_d7x_imp], axis=1)
+    print(f"[Step 3] Excluded 4 Day-15 features (>50% missing). Distance-weighted KNN imputation (k=5) fit strictly on Train (n=186); total features={X_tr_imp.shape[1]}.")
 
     # Plot Fig 02: Missingness & 15d Exclusion
     fig, ax = plt.subplots(figsize=(10, 5.5))
@@ -854,7 +876,7 @@ def main():
         nb_all = prev - (1 - prev) * (pts / (1 - pts))
         axes[col_i].plot(pts, nb_all, "k--", lw=1.0, label="Treat All")
         axes[col_i].axhline(0, color="#64748B", linestyle=":", lw=1.0, label="Treat None")
-        for m_name in ["LR", "SVM", "RF", "LGBM"]:
+        for m_name in model_specs:
             nbs = []
             for pt in pts:
                 pred = (p_dict[m_name] >= pt).astype(int)

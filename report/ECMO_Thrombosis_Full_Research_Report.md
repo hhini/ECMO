@@ -591,27 +591,27 @@
 
 # 三、 第四步：训练集方差膨胀因子（VIF）多重共线性筛除
 
-在 186 例训练集插补后矩阵上实施迭代方差膨胀因子（VIF）共线性诊断，逐步剔除 VIF > 10.0 的高度共线变量。共精准识别并剔除 4 个强共线冗余特征（Delta_FIB, pH_D0, PLT_D0, AT3_D0），最终保留 59 个彼此统计独立的候选特征（所有保留特征均满足 VIF ≤ 10.0），为后续 LASSO 稀疏筛选奠定稳定基础。
+在 186 例训练集插补后矩阵上实施迭代方差膨胀因子（VIF）共线性诊断，逐步剔除 VIF > 10.0 的高度共线变量。共精准识别并剔除 4 个强共线冗余特征（Delta_FIB, pH_D0, PLT_D0, AT3_D0），最终保留 59 个彼此统计独立的候选特征（含全部 20 项第 7 天指标，所有保留特征均满足 VIF ≤ 10.0），为后续 LASSO 稀疏筛选奠定稳定基础。
 
 
 **表3B. 训练集 VIF 共线性剔除摘要表**
 
 | 变量名称 | 剔除前初始 VIF | 剔除后最终 VIF | VIF 检验处置结论 |
 | --- | --- | --- | --- |
-| Delta_FIB | 88.06 | — | Removed (VIF > 10) |
-| PLT_D0 | 36.47 | — | Removed (VIF > 10) |
-| AT3_D0 | 30.93 | — | Removed (VIF > 10) |
-| pH_D0 | 27.26 | — | Removed (VIF > 10) |
-| FIB_D0 | 81.06 | 4.36 | Retained (VIF <= 10) |
-| FIB_D2 | 51.90 | 3.36 | Retained (VIF <= 10) |
-| Delta_PLT | 30.28 | 2.16 | Retained (VIF <= 10) |
-| PLT_D2 | 29.27 | 3.09 | Retained (VIF <= 10) |
-| Delta_AT3 | 25.67 | 2.84 | Retained (VIF <= 10) |
-| AT3_D2 | 21.65 | 3.01 | Retained (VIF <= 10) |
-| Albumin_D0 | 17.29 | 7.03 | Retained (VIF <= 10) |
-| INR_D0 | 9.65 | 7.24 | Retained (VIF <= 10) |
-| AST_D0 | 9.15 | 9.06 | Retained (VIF <= 10) |
-| ALT_D0 | 8.72 | 8.55 | Retained (VIF <= 10) |
+| Delta_FIB | 94.37 | — | Removed (VIF > 10) |
+| PLT_D0 | 37.99 | — | Removed (VIF > 10) |
+| AT3_D0 | 33.36 | — | Removed (VIF > 10) |
+| pH_D0 | 30.55 | — | Removed (VIF > 10) |
+| FIB_D0 | 87.07 | 4.84 | Retained (VIF <= 10) |
+| FIB_D2 | 54.84 | 3.96 | Retained (VIF <= 10) |
+| Delta_PLT | 31.76 | 2.37 | Retained (VIF <= 10) |
+| PLT_D2 | 30.16 | 3.35 | Retained (VIF <= 10) |
+| Delta_AT3 | 27.58 | 2.98 | Retained (VIF <= 10) |
+| AT3_D2 | 22.96 | 3.31 | Retained (VIF <= 10) |
+| Albumin_D0 | 20.21 | 8.09 | Retained (VIF <= 10) |
+| INR_D0 | 10.54 | 8.27 | Retained (VIF <= 10) |
+| AST_D0 | 10.12 | 9.94 | Retained (VIF <= 10) |
+| ALT_D0 | 9.97 | 9.84 | Retained (VIF <= 10) |
 
 
 
@@ -621,14 +621,14 @@
 
 # 四、 第五步：10 次重复 5 折交叉验证 LASSO 特征筛选
 
-采纳统计学专家意见，摒弃易导致 II 型错误增高及漏筛有效变量的'单因素+多因素'繁琐筛选，以及惩罚收缩力不足的 Boruta 算法；直接将通过 VIF ≤ 10 检验的 59 个无共线特征（含 9 项衍生动态/比值特征）全部投入 L1 正则化逻辑回归（LASSO），在 186 例训练集上采用 10 次重复 5 折交叉验证（50 次重抽样）并结合临床事件数每变量比（EPV ≥ 5）约束，最终精简筛选出 6 个最具独立预测价值的非零系数核心因子：DD_D0、FIB_D2、ECMO_Duration、CRP_D0、PaO2_D0、Pre_ECMO_Surgery。
+采纳统计学专家意见，摒弃易导致 II 型错误增高及漏筛有效变量的'单因素+多因素'繁琐筛选，以及惩罚收缩力不足的 Boruta 算法；直接将通过 VIF ≤ 10 检验的 59 个无共线特征（含全部 20 项第 7 天指标与 9 项衍生动态/比值特征）全部投入 L1 正则化逻辑回归（LASSO），在 186 例训练集上采用 10 次重复 5 折交叉验证（50 次重抽样）并结合临床事件数每变量比（EPV ≥ 5）约束，最终精简筛选出 6 个最具独立预测价值的非零系数核心因子：DD_D0、FIB_D2、ECMO_Duration、CRP_D0、PaO2_D0、Pre_ECMO_Surgery。
 
 
 **表4. LASSO 筛选核心临床预测因子表**
 
 | 筛选入选核心预测因子 | LASSO 标准化回归系数 | 绝对权重排序 | 临床效应方向 |
 | --- | --- | --- | --- |
-| DD_D0 | +1.0123 | Top 1 | Risk-Enhancing (+) |
+| DD_D0 | +1.0122 | Top 1 | Risk-Enhancing (+) |
 | FIB_D2 | +0.3242 | Top 2 | Risk-Enhancing (+) |
 | ECMO_Duration | +0.1635 | Top 3 | Risk-Enhancing (+) |
 | CRP_D0 | -0.0750 | Top 4 | Protective (-) |
