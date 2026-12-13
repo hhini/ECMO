@@ -435,30 +435,89 @@ def main():
     with open(MODEL_DIR / "selected_features.json", "w", encoding="utf-8") as f:
         json.dump({"selected_features": sel_feats, "C": C_opt}, f, indent=2)
 
-    # Plot Fig 04: LASSO CV Curve & Coefficient Path
-    fig, axes = plt.subplots(1, 2, figsize=(13, 5.2))
+    # Compute full L1 regularization coefficient path across Cs for classic trace plot
+    coef_path = np.zeros((len(Cs), len(kept_cols)))
+    n_nonzero = np.zeros(len(Cs), dtype=int)
+    path_clf = LogisticRegression(
+        penalty="l1", solver="saga", class_weight="balanced",
+        max_iter=5000, random_state=RANDOM_SEED, warm_start=True
+    )
+    for i_c, c_val in enumerate(Cs[::-1]):
+        path_clf.set_params(C=float(c_val))
+        path_clf.fit(X_tr_lasso, y_tr)
+        idx_orig = len(Cs) - 1 - i_c
+        coef_path[idx_orig, :] = path_clf.coef_[0]
+        n_nonzero[idx_orig] = int(np.sum(np.abs(path_clf.coef_[0]) > 1e-4))
+
+    # Plot Fig 04: Classic 3-Panel LASSO Figure (Trace Path + CV Curve + Selected Bar)
+    fig, axes = plt.subplots(1, 3, figsize=(18.0, 5.4), gridspec_kw={"width_ratios": [1.15, 1.15, 1.0]})
     mean_auc = lasso_cv.scores_[1].mean(axis=0)
     se_auc = lasso_cv.scores_[1].std(axis=0) / np.sqrt(lasso_cv.scores_[1].shape[0])
     log_lam = np.log10(1.0 / Cs)
-    axes[0].errorbar(log_lam, mean_auc, yerr=se_auc, fmt="o-", color="#1F4E79", ecolor="#94A3B8", capsize=2.5, markersize=3.5, linewidth=1.2)
-    axes[0].axvline(np.log10(1.0 / C_opt), color="#DC2626", linestyle="--", linewidth=1.4, label=f"Selected Parsimonious Penalty (C={C_opt}, {len(sel_feats)} Features)")
-    axes[0].set_xlabel(r"$\log_{10}(\lambda)$", fontsize=10, fontweight="bold")
-    axes[0].set_ylabel("Repeated 5-Fold CV AUROC", fontsize=10, fontweight="bold")
-    axes[0].set_title("(A) LASSO Cross-Validation AUROC Curve (10x5-Fold CV)", fontsize=10.5, fontweight="bold")
-    axes[0].legend(loc="lower left", fontsize=8.5)
+    log_lam_opt = float(np.log10(1.0 / C_opt))
+    log_lam_peak = float(log_lam[int(np.argmax(mean_auc))])
 
-    # Coefficient bar plot for selected features
+    # (A) Classic LASSO Coefficient Shrinkage Path
+    sel_palette = ["#DC2626", "#2563EB", "#0F766E", "#D97706", "#7C3AED", "#0891B2"]
+    sel_color_map = {feat: sel_palette[idx % len(sel_palette)] for idx, feat in enumerate(sel_feats)}
+    for j, feat in enumerate(kept_cols):
+        if feat in sel_color_map:
+            axes[0].plot(log_lam, coef_path[:, j], color=sel_color_map[feat], lw=2.1, label=feat, zorder=4)
+        else:
+            axes[0].plot(log_lam, coef_path[:, j], color="#CBD5E1", lw=0.85, alpha=0.75, zorder=2)
+    axes[0].axhline(0, color="#334155", lw=0.8, linestyle="-", zorder=1)
+    axes[0].axvline(log_lam_peak, color="#64748B", linestyle=":", lw=1.3, label=r"Peak CV $\lambda$", zorder=5)
+    axes[0].axvline(log_lam_opt, color="#DC2626", linestyle="--", lw=1.6, label=f"Selected C={C_opt} ({len(sel_feats)} vars)", zorder=5)
+    axes[0].set_xlabel(r"$\log_{10}(\lambda)$", fontsize=10, fontweight="bold")
+    axes[0].set_ylabel("Standardized LASSO Coefficients", fontsize=10, fontweight="bold")
+    axes[0].set_title("(A) LASSO Coefficient Shrinkage Path", fontsize=10.8, fontweight="bold", pad=22)
+    axes[0].legend(loc="upper right", fontsize=7.6, frameon=True, facecolor="white", framealpha=0.92, ncol=2)
+    axes[0].grid(alpha=0.2, linestyle="--")
+
+    # Top axis showing number of non-zero predictors
+    ax0_top = axes[0].twiny()
+    ax0_top.set_xlim(axes[0].get_xlim())
+    tick_idx = np.linspace(0, len(Cs) - 1, 7, dtype=int)
+    ax0_top.set_xticks(log_lam[tick_idx])
+    ax0_top.set_xticklabels([str(n_nonzero[k]) for k in tick_idx], fontsize=8.5, color="#475569")
+    ax0_top.set_xlabel("Number of Non-Zero Predictors", fontsize=8.5, color="#475569", labelpad=4)
+    ax0_top.spines["right"].set_visible(False)
+
+    # (B) Classic LASSO Cross-Validation Curve with +/- 1 SE
+    axes[1].fill_between(log_lam, mean_auc - se_auc, mean_auc + se_auc, color="#BFDBFE", alpha=0.45, zorder=1)
+    axes[1].errorbar(
+        log_lam, mean_auc, yerr=se_auc, fmt="o-", color="#1F4E79",
+        ecolor="#64748B", capsize=2.2, markersize=3.4, linewidth=1.3, zorder=3,
+        label="10x5-Fold CV AUROC (± 1 SE)"
+    )
+    axes[1].axvline(log_lam_peak, color="#64748B", linestyle=":", lw=1.3, label=rf"Peak CV $\lambda$ (AUROC={mean_auc.max():.3f})", zorder=4)
+    axes[1].axvline(log_lam_opt, color="#DC2626", linestyle="--", lw=1.6, label=f"Selected Parsimonious (C={C_opt}, {len(sel_feats)} vars)", zorder=4)
+    axes[1].set_xlabel(r"$\log_{10}(\lambda)$", fontsize=10, fontweight="bold")
+    axes[1].set_ylabel("Repeated 5-Fold CV AUROC", fontsize=10, fontweight="bold")
+    axes[1].set_title("(B) 10x5-Fold Cross-Validation Tuning Curve", fontsize=10.8, fontweight="bold", pad=22)
+    axes[1].legend(loc="lower left", fontsize=8.0, frameon=True, facecolor="white", framealpha=0.92)
+    axes[1].grid(alpha=0.2, linestyle="--")
+
+    ax1_top = axes[1].twiny()
+    ax1_top.set_xlim(axes[1].get_xlim())
+    ax1_top.set_xticks(log_lam[tick_idx])
+    ax1_top.set_xticklabels([str(n_nonzero[k]) for k in tick_idx], fontsize=8.5, color="#475569")
+    ax1_top.set_xlabel("Number of Non-Zero Predictors", fontsize=8.5, color="#475569", labelpad=4)
+    ax1_top.spines["right"].set_visible(False)
+
+    # (C) Coefficient bar plot for selected features
     s_plot = sel_coefs.iloc[::-1]
     bar_cols = ["#DC2626" if v > 0 else "#0F766E" for v in s_plot.values]
-    axes[1].barh(s_plot.index, s_plot.values, color=bar_cols, height=0.55)
-    axes[1].axvline(0, color="#334155", linewidth=0.9)
+    axes[2].barh(s_plot.index, s_plot.values, color=bar_cols, height=0.55, edgecolor="none", alpha=0.92)
+    axes[2].axvline(0, color="#334155", linewidth=0.9)
     for i, v in enumerate(s_plot.values):
         off = 0.03 if v >= 0 else -0.03
         ha = "left" if v >= 0 else "right"
-        axes[1].text(v + off, i, f"{v:+.3f}", va="center", ha=ha, fontsize=9, fontweight="bold")
-    axes[1].set_xlim(min(s_plot.values) - 0.35, max(s_plot.values) + 0.35)
-    axes[1].set_xlabel("Standardized LASSO Coefficient", fontsize=10, fontweight="bold")
-    axes[1].set_title(f"(B) {len(sel_feats)} LASSO-Selected Clinical Predictors", fontsize=10.5, fontweight="bold")
+        axes[2].text(v + off, i, f"{v:+.3f}", va="center", ha=ha, fontsize=9, fontweight="bold")
+    axes[2].set_xlim(min(s_plot.values) - 0.35, max(s_plot.values) + 0.35)
+    axes[2].set_xlabel("Standardized LASSO Coefficient", fontsize=10, fontweight="bold")
+    axes[2].set_title(f"(C) {len(sel_feats)} LASSO-Selected Clinical Predictors", fontsize=10.8, fontweight="bold", pad=22)
+    axes[2].grid(axis="x", alpha=0.2, linestyle="--")
     for ax in axes:
         ax.spines["top"].set_visible(False)
         ax.spines["right"].set_visible(False)
